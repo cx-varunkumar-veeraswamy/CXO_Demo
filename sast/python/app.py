@@ -18,7 +18,10 @@ def user():
 
 @app.route("/ping")
 def ping():
-    return subprocess.check_output("ping -c1 " + request.args["h"], shell=True)  # VULN-044 cmd injection
+    host = request.args["h"]
+    # Fixed argv list with shell=False: the host is a single argument and is never parsed by a shell.
+    # "--" stops ping from interpreting a host starting with "-" as an option.
+    return subprocess.check_output(["ping", "-c1", "--", host], shell=False)
 
 
 @app.route("/eval")
