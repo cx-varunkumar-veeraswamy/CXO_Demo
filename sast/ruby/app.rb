@@ -11,7 +11,17 @@ get '/user' do
   "<h1>#{params[:name]}</h1>"                      # VULN-132 XSS
 end
 get '/run'   do `ping -c1 #{params[:h]}` end       # VULN-133 command injection
-get '/eval'  do eval(params[:c]) end               # VULN-134 code injection
+get '/eval' do                                     # VULN-134 code injection (fixed: allowlist dispatch)
+  # User input is never evaluated; it only selects one of the pre-implemented operations.
+  case params[:c]
+  when "time"
+    Time.now.utc.to_s
+  when "version"
+    RUBY_VERSION
+  else
+    halt 400, "Unsupported operation"
+  end
+end
 get '/yaml'  do YAML.load(params[:y]) end          # VULN-135 unsafe deserialization
 get '/open'  do open(params[:u]).read end          # VULN-136 SSRF / Kernel#open injection
 get '/file'  do File.read("/srv/#{params[:f]}") end # VULN-137 path traversal
